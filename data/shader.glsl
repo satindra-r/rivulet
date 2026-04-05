@@ -135,6 +135,7 @@ void main() {
                 }*/
     }
     vec3 col = vec3(0.569, 0.800, 0.941);
+    vec3 bg = vec3(0.392, 0.611, 0.561);
     float mask = smoothstep(0.005, 0.0, scaledSize - blur);
-    gl_FragColor = vec4(col*mask, 1.0);
+    gl_FragColor = vec4(col*mask + bg*(1 - mask), 1.0);
 }

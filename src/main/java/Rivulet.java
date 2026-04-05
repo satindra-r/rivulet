@@ -14,12 +14,14 @@ public class Rivulet extends PApplet {
 	float[] elasticity = new float[len];
 	float[] boneWiggle = new float[len];
 	float[] size = new float[len];
+
 	int width = Toolkit.getDefaultToolkit().getScreenSize().width;
 	int height = Toolkit.getDefaultToolkit().getScreenSize().height;
 	int ctr = 0;
 	float blur = 0;
 	final float[] sign = new float[]{1, -1};
 	final boolean hardwareAcceleration = true;
+	final float[] angles = new float[]{(float) (2 * Math.PI / 6), (float) (3 * Math.PI / 6), (float) (4 * Math.PI / 6), -(float) (2 * Math.PI / 6), -(float) (3 * Math.PI / 6), -(float) (4 * Math.PI / 6)};
 	PShader circleShader;
 
 
@@ -43,7 +45,7 @@ public class Rivulet extends PApplet {
 		}
 
 		Arrays.fill(boneLength, 10);
-
+		boneLength[0] = 50;
 		for (int i = 0; i < len; i++) {
 			elasticity[i] = 0.75f + (0.0025f * i);
 		}
@@ -57,7 +59,6 @@ public class Rivulet extends PApplet {
 
 	@Override
 	public void draw() {
-		background(0);
 		skeleton[0] = new PVector(mouseX, mouseY);
 
 		PVector prevBone = PVector.sub(skeleton[0], skeleton[1]);
@@ -91,18 +92,18 @@ public class Rivulet extends PApplet {
 		}
 
 		if (hardwareAcceleration) {
-			float[] posArray = new float[len * 2];
-			float[] radiiArray = new float[len];
-			for (int i = 0; i < len; i++) {
-				posArray[i * 2] = skeleton[i].x / width;
-				posArray[i * 2 + 1] = 1.0f - (skeleton[i].y / height);
+			float[] posArray = new float[(len - 1) * 2];
+			float[] radiiArray = new float[len - 1];
+			for (int i = 0; i < len - 1; i++) {
+				posArray[i * 2] = skeleton[i + 1].x / width;
+				posArray[i * 2 + 1] = 1.0f - (skeleton[i + 1].y / height);
 
-				radiiArray[i] = (size[i] / width);
+				radiiArray[i] = (size[i + 1] / width);
 			}
 			circleShader.set("resolution", (float) width, (float) height);
 			circleShader.set("points", posArray, 2);
 			circleShader.set("radii", radiiArray);
-			circleShader.set("count", skeleton.length);
+			circleShader.set("count", skeleton.length - 1);
 			circleShader.set("blur", blur);
 
 
@@ -120,11 +121,56 @@ public class Rivulet extends PApplet {
 			}
 			updatePixels();
 		}
-		for (int i = len - 1; i > -1; i--) {
-			fill(240, 1, 1);
-			stroke(240, 1, 1);
-			circle(skeleton[i].x, skeleton[i].y, 5);
+
+		noStroke();
+
+		fill(0, 0.25f, 0.06f);
+
+		circle(skeleton[0].x, skeleton[0].y, size[0]);
+
+		strokeWeight(5);
+		stroke(209, 0.97f, 1);
+		PVector bone0 = PVector.sub(skeleton[0], skeleton[1]).normalize();
+		PVector normal0 = bone0.copy().rotate((float) Math.PI / 2);
+		PVector energy = normal0.copy().setMag(size[0] / 2);
+		PVector hand = normal0.copy().setMag(size[1] / 2);
+		PVector eye = bone0.copy().setMag(size[1] / 4);
+
+		line(skeleton[0].x - energy.x, skeleton[0].y - energy.y, skeleton[0].x + energy.x, skeleton[0].y + energy.y);
+
+		stroke(203, 0.40f, 0.93f);
+		line(skeleton[1].x + hand.x, skeleton[1].y + hand.y, skeleton[0].x + energy.x, skeleton[0].y + energy.y);
+		line(skeleton[1].x - hand.x, skeleton[1].y - hand.y, skeleton[0].x - energy.x, skeleton[0].y - energy.y);
+
+		strokeWeight(3);
+		stroke(282, 1, 0.79f);
+		for (float angle : angles) {
+			PVector gillsStart = bone0.copy().rotate(angle).setMag(5 * size[1] / 8);
+			PVector gillsEnd = gillsStart.copy().setMag(size[1]);
+
+			line(skeleton[1].x + gillsStart.x, skeleton[1].y + gillsStart.y, skeleton[1].x + gillsEnd.x, skeleton[1].y + gillsEnd.y);
+
 		}
+
+
+		noStroke();
+
+		fill(282, 1, 0.79f);
+		circle(skeleton[1].x + eye.x + hand.x / 2, skeleton[1].y + eye.y + hand.y / 2, size[1] / 3);
+		circle(skeleton[1].x + eye.x - hand.x / 2, skeleton[1].y + eye.y - hand.y / 2, size[1] / 3);
+
+		fill(0, 0, 0);
+		circle(skeleton[1].x + eye.x + hand.x / 2, skeleton[1].y + eye.y + hand.y / 2, size[1] / 5);
+		circle(skeleton[1].x + eye.x - hand.x / 2, skeleton[1].y + eye.y - hand.y / 2, size[1] / 5);
+
+		triangle(skeleton[1].x + eye.x / 3, skeleton[1].y + eye.y / 3,
+				skeleton[1].x + 2 * eye.x / 3 + hand.x / 5, skeleton[1].y + 2 * eye.y / 3 + hand.y / 5,
+				skeleton[1].x + 2 * eye.x / 3 - hand.x / 5, skeleton[1].y + 2 * eye.y / 3 - hand.y / 5);
+
+/*		for (int i = len - 1; i > -1; i--) {
+			fill(240, 1, 1);
+			circle(skeleton[i].x, skeleton[i].y, 5);
+		}*/
 	}
 
 	@Override
